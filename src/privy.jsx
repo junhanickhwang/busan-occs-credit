@@ -38,29 +38,52 @@ function Bridge() {
   return null;
 }
 
-if (APP_ID) {
-  const el = document.createElement("div");
-  document.body.append(el);
-  createRoot(el).render(
-    <PrivyProvider
-      appId={APP_ID}
-      config={{
-        loginMethods: ["wallet", "email"],
-        appearance: { walletChainType: "solana-only", theme: "light", accentColor: "#0b6b5c" },
-        externalWallets: { solana: { connectors: toSolanaWalletConnectors(), chain: CHAIN } },
-        embeddedWallets: { solana: { createOnLogin: "users-without-wallets" } },
-        solana: {
-          rpcs: {
-            [CHAIN]: {
-              rpc: createSolanaRpc("https://api.devnet.solana.com"),
-              rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.devnet.solana.com"),
-              blockExplorerUrl: "https://explorer.solana.com/?cluster=devnet",
+let root;
+// Mounts Privy once, on first use, and resolves when Privy is ready.
+export function mount() {
+  if (!APP_ID) return Promise.reject(Error("No Privy App ID is set."));
+  if (!root) {
+    const el = document.createElement("div");
+    el.id = "boc-privy-root";
+    document.body.append(el);
+    root = createRoot(el);
+    root.render(
+      <PrivyProvider
+        appId={APP_ID}
+        config={{
+          loginMethods: ["wallet", "email"],
+          appearance: { walletChainType: "solana-only", theme: "light", accentColor: "#0b6b5c" },
+          externalWallets: { solana: { connectors: toSolanaWalletConnectors(), chain: CHAIN } },
+          embeddedWallets: { solana: { createOnLogin: "users-without-wallets" } },
+          solana: {
+            rpcs: {
+              [CHAIN]: {
+                rpc: createSolanaRpc("https://api.devnet.solana.com"),
+                rpcSubscriptions: createSolanaRpcSubscriptions("wss://api.devnet.solana.com"),
+                blockExplorerUrl: "https://explorer.solana.com/?cluster=devnet",
+              },
             },
           },
-        },
-      }}
-    >
-      <Bridge />
-    </PrivyProvider>
-  );
+        }}
+      >
+        <Bridge />
+      </PrivyProvider>
+    );
+  }
+  return new Promise((resolve, reject) => {
+    const t0 = Date.now();
+    (function wait() {
+      if (window.bocWallet?.ready) return resolve(window.bocWallet);
+      if (Date.now() - t0 > 10000) return reject(Error("Privy did not finish loading. Check the allowed domains in the Privy dashboard."));
+      setTimeout(wait, 100);
+    })();
+  });
+}
+
+// Removes Privy from the page, which also releases anything its window locked.
+export function unmount() {
+  root?.unmount();
+  root = undefined;
+  document.getElementById("boc-privy-root")?.remove();
+  window.bocWallet = undefined;
 }
