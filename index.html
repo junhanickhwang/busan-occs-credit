@@ -85,7 +85,10 @@ async function sync(){
 async function refresh(){let v=0;if(me&&S.mint){const a=L.ata(me,new PK(S.mint));if(await c.getAccountInfo(a))v=(await c.getTokenAccountBalance(a)).value.uiAmountString}$("bal").textContent=v}
 const short=x=>x.slice(0,4)+"…"+x.slice(-4);
 const phantom={kind:"phantom",get address(){return window.solana?.publicKey?.toBase58()||null},async connect(){if(!window.solana)throw Error("Install a Solana wallet such as Phantom.");await solana.connect()},async disconnect(){await window.solana?.disconnect()},async sign(bytes){const t=w3.Transaction.from(bytes);return (await solana.signTransaction(t)).serialize()}};
-const W=()=>window.bocWallet||phantom;
+const W=()=>window.bocWallet?.ready?window.bocWallet:phantom;
+async function pick(){if(!window.bocWallet&&!document.querySelector('script[type=module]'))return phantom;for(let n=0;n<40&&!window.bocWallet?.ready;n++)await new Promise(r=>setTimeout(r,100));
+ if(window.bocWallet?.ready)return window.bocWallet;if(window.solana)return phantom;throw Error("Wallet login could not load. Check that this site's domain is allowed in the Privy dashboard, or install a Solana wallet such as Phantom.")}
+addEventListener("boc-wallet-error",e=>{if(!/exited|closed|cancel/i.test(e.detail))$("status").textContent="Wallet login: "+e.detail});
 function syncWallet(){const a=W().address;if((a||null)!==(me?.toBase58()||null)){setWallet(a?new PK(a):null);if(a){$("status").textContent="Wallet connected. Make sure it is on Devnet.";refresh()}else $("bal").textContent="–"}}
 addEventListener("boc-wallet",syncWallet);
 const LABEL={init:["Created BOC token","★"],register:["Registered vessel","⚓"],report:["Submitted report","✎"],verify:["Verified and minted","✓"],retire:["Retired credits","♻"]};
@@ -98,7 +101,7 @@ function renderLog(){const log=$("log");log.textContent="";const mine=me?(S.entr
   i.textContent=ic;b.textContent=t;sm.textContent=detail(m[1],p)+" · "+when(e.time);sm.title=e.sig;a.href=ex("tx",e.sig);a.target="_blank";a.rel="noopener";a.textContent="Explorer ↗";a.title="View "+short(e.sig)+" on Solana Explorer";
   d.append(b,sm);li.append(i,d,a);log.append(li)}}
 function setWallet(pk){me=pk;$("connect").textContent=pk?short(pk.toBase58()):"Connect wallet";$("connect").classList.toggle("on",!!pk);$("disconnect").hidden=!pk||location.hash!=="#console";renderLog()}
-$("connect").onclick=async()=>{if(me)return;try{await W().connect();syncWallet()}catch(e){$("status").textContent="Could not connect: "+friendly(e)}};
+$("connect").onclick=async()=>{if(me)return;$("status").textContent="Opening wallet login…";try{const w=await pick();await w.connect();if(w===phantom)syncWallet();else if(!w.address)$("status").textContent="Finish signing in in the Privy window."}catch(e){$("status").textContent="Could not connect: "+friendly(e)}};
 $("disconnect").onclick=async()=>{try{await W().disconnect()}catch{}setWallet(null);$("bal").textContent="–";$("status").textContent="Wallet disconnected."};
 window.solana?.on?.("disconnect",()=>{if(W().kind==="phantom"&&me){setWallet(null);$("bal").textContent="–"}});
 window.solana?.on?.("accountChanged",pk=>{if(W().kind==="phantom"&&me){setWallet(pk||null);if(pk)refresh();else $("bal").textContent="–"}});

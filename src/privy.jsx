@@ -1,7 +1,7 @@
 // Privy wallet login. Exposes window.bocWallet for the page script in index.html.
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { PrivyProvider, usePrivy } from "@privy-io/react-auth";
+import { PrivyProvider, usePrivy, useLogin, useConnectWallet } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useWallets, useSignTransaction } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 
@@ -10,7 +10,10 @@ const APP_ID = import.meta.env.VITE_PRIVY_APP_ID || "cmxe9bkfq00mx0gi9su3ejt9r";
 const CHAIN = "solana:devnet";
 
 function Bridge() {
-  const { ready, authenticated, login, logout, connectWallet } = usePrivy();
+  const { ready, authenticated, logout } = usePrivy();
+  const report = (e) => window.dispatchEvent(new CustomEvent("boc-wallet-error", { detail: String(e?.message || e) }));
+  const { login } = useLogin({ onError: report });
+  const { connectWallet } = useConnectWallet({ onError: report });
   const { wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
   const wallet = authenticated ? wallets[0] : undefined;
@@ -19,7 +22,7 @@ function Bridge() {
       kind: "privy",
       ready,
       address: wallet?.address || null,
-      connect: () => (authenticated ? connectWallet() : login()),
+      connect: () => (authenticated ? connectWallet({ walletChainType: "solana-only" }) : login()),
       disconnect: () => logout(),
       sign: async (bytes) => {
         if (!wallet) throw Error("Connect your wallet first.");
