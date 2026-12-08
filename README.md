@@ -1,5 +1,7 @@
-# Busan OCCS Credit (BOC)
+# BocWon
 
+
+BocWon (복원, "restoration") issues BOC (Busan OCCS Credit) tokens.
 Carbon captured at sea, credited on-chain. A static single-page site (Home, About, Console) that records shipboard carbon capture on Solana devnet through Phantom.
 
 Hackathon project. BOC is not a certified carbon credit.
