@@ -91,11 +91,11 @@ async function sync(){
  return S}
 async function refresh(){let v=0;if(me&&S.mint){const a=L.ata(me,new PK(S.mint));if(await c.getAccountInfo(a))v=(await c.getTokenAccountBalance(a)).value.uiAmountString}$("bal").textContent=v;$("hbal").innerHTML="<b>"+v+"</b> BOC";renderLog()}
 const short=x=>x.slice(0,4)+"…"+x.slice(-4);
-const phantom={kind:"phantom",get address(){return window.solana?.publicKey?.toBase58()||null},async connect(){if(!window.solana)throw Error("Install a Solana wallet such as Phantom.");await solana.connect()},async disconnect(){await window.solana?.disconnect()},async sign(bytes){const t=w3.Transaction.from(bytes);return (await solana.signTransaction(t)).serialize()}};
-const W=()=>window.bocWallet?.ready?window.bocWallet:phantom;
+const injWallet={kind:"injWallet",get address(){return window.solana?.publicKey?.toBase58()||null},async connect(){if(!window.solana)throw Error("Install a Solana wallet such as Phantom.");await solana.connect()},async disconnect(){await window.solana?.disconnect()},async sign(bytes){const t=w3.Transaction.from(bytes);return (await solana.signTransaction(t)).serialize()}};
+const W=()=>window.bocWallet?.ready?window.bocWallet:injWallet;
 async function pick(){for(let n=0;n<30&&!window.bocPrivy;n++)await new Promise(r=>setTimeout(r,100));
  if(window.bocPrivy){try{return await window.bocPrivy.mount()}catch(e){const why=privyLog.at(-1)||friendly(e);console.warn("[BOC] Privy failed to load",why);if(!window.solana)throw Error("Privy could not load: "+why);toast("Privy could not load ("+why+"). Using your installed wallet instead.")}}
- if(window.solana)return phantom;throw Error("Wallet login could not load. Install a Solana wallet such as Phantom.")}
+ if(window.solana)return injWallet;throw Error("Wallet login could not load. Install a Solana wallet such as Phantom.")}
 // If Privy says its window is open but nothing is visible, remove Privy so the page is never left locked.
 function privyShown(){const el=document.getElementById("privy-modal-content");if(!el)return false;const r=el.getBoundingClientRect();if(r.width<50||r.height<50||r.bottom<0||r.top>innerHeight)return false;
  for(let e=el;e&&e!==document.body;e=e.parentElement){const cs=getComputedStyle(e);if(cs.visibility==="hidden"||cs.display==="none"||+cs.opacity<.2)return false}
@@ -123,10 +123,10 @@ function renderLog(){const my=me?.toBase58();$("navhist").hidden=!me;$("histlink
   d.append(b,sm);li.append(i,d,a);log.append(li)}}
 function setWallet(pk){me=pk;$("connect").textContent=pk?short(pk.toBase58()):"Connect wallet";$("connect").classList.toggle("on",!!pk);$("disconnect").hidden=!pk;$("hbal").hidden=!pk;renderLog()}
 $("connect").onclick=async()=>{if(me)return;$("connect").textContent="Connecting…";$("connect").disabled=true;try{await doConnect()}finally{$("connect").disabled=false;if(!me)$("connect").textContent="Connect wallet"}};
-async function doConnect(){say("Opening wallet login…");try{const w=await pick();console.info("[BOC] connect via",w.kind);await w.connect();if(w===phantom){syncWallet();return}say("Finish signing in in the Privy window.");watchModal()}catch(e){say("Could not connect: "+friendly(e))}};
+async function doConnect(){say("Opening wallet login…");try{const w=await pick();console.info("[BOC] connect via",w.kind);await w.connect();if(w===injWallet){syncWallet();return}say("Finish signing in in the Privy window.");watchModal()}catch(e){say("Could not connect: "+friendly(e))}};
 $("disconnect").onclick=async()=>{try{await W().disconnect()}catch{}setWallet(null);($("bal").textContent="–",$("hbal").textContent="");say("Wallet disconnected.")};
-window.solana?.on?.("disconnect",()=>{if(W().kind==="phantom"&&me){setWallet(null);($("bal").textContent="–",$("hbal").textContent="")}});
-window.solana?.on?.("accountChanged",pk=>{if(W().kind==="phantom"&&me){setWallet(pk||null);if(pk)refresh();else ($("bal").textContent="–",$("hbal").textContent="")}});
+window.solana?.on?.("disconnect",()=>{if(W().kind==="injWallet"&&me){setWallet(null);($("bal").textContent="–",$("hbal").textContent="")}});
+window.solana?.on?.("accountChanged",pk=>{if(W().kind==="injWallet"&&me){setWallet(pk||null);if(pk)refresh();else ($("bal").textContent="–",$("hbal").textContent="")}});
 const num=i=>{const v=$(i).value.trim();if(!/^[1-9]\d{0,11}$/.test(v))throw Error("Enter a whole number of 1 or more.");return Number(v)};
 document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{if(busy)return;busy=1;b.disabled=true;try{
 if(!me)throw Error("Connect your wallet first.");const a=b.dataset.a,my=me.toBase58();let ixs,extra;
