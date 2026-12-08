@@ -103,7 +103,13 @@ function renderLog(){const log=$("log");log.textContent="";const mine=me?(S.entr
   i.textContent=ic;b.textContent=t;sm.textContent=detail(m[1],p)+" · "+when(e.time);sm.title=e.sig;a.href=ex("tx",e.sig);a.target="_blank";a.rel="noopener";a.textContent="Explorer ↗";a.title="View "+short(e.sig)+" on Solana Explorer";
   d.append(b,sm);li.append(i,d,a);log.append(li)}}
 function setWallet(pk){me=pk;$("connect").textContent=pk?short(pk.toBase58()):"Connect wallet";$("connect").classList.toggle("on",!!pk);$("disconnect").hidden=!pk||location.hash!=="#console";renderLog()}
-$("connect").onclick=async()=>{if(me)return;location.hash!=="#console"&&(location.hash="#console");$("status").textContent="Opening wallet login…";try{const w=await pick();console.info("[BOC] connect via",w.kind,"privy ready:",window.bocWallet?.ready);await w.connect();if(w===phantom)syncWallet();else if(!w.address)$("status").textContent="Finish signing in in the Privy window. (If no window opened, check the browser console.)"}catch(e){$("status").textContent="Could not connect: "+friendly(e)}};
+$("connect").onclick=async()=>{if(me)return;location.hash!=="#console"&&(location.hash="#console");$("status").textContent="Opening wallet login…";try{const w=await pick();console.info("[BOC] connect via",w.kind,"privy ready:",window.bocWallet?.ready);try{await w.connect()}catch(e){if(w===phantom)throw e;console.warn("[BOC] Privy connect failed",e)}
+if(w!==phantom){for(let n=0;n<15&&!window.bocWallet.modalOpen&&!window.bocWallet.address;n++)await new Promise(r=>setTimeout(r,100));
+ if(window.bocWallet.address){syncWallet();return}
+ if(!window.bocWallet.modalOpen){console.warn("[BOC] Privy modal did not open",{...window.bocWallet});if(window.solana){$("status").textContent="Privy did not open, connecting your installed wallet instead…";await phantom.connect();syncWallet();return}
+  throw Error("Privy's login window did not open (signed in: "+!!window.bocWallet.authenticated+"). Install a Solana wallet such as Phantom, or send me the browser console output.")}
+ $("status").textContent="Finish signing in in the Privy window.";return}
+syncWallet()}catch(e){$("status").textContent="Could not connect: "+friendly(e)}};
 $("disconnect").onclick=async()=>{try{await W().disconnect()}catch{}setWallet(null);$("bal").textContent="–";$("status").textContent="Wallet disconnected."};
 window.solana?.on?.("disconnect",()=>{if(W().kind==="phantom"&&me){setWallet(null);$("bal").textContent="–"}});
 window.solana?.on?.("accountChanged",pk=>{if(W().kind==="phantom"&&me){setWallet(pk||null);if(pk)refresh();else $("bal").textContent="–"}});

@@ -1,7 +1,7 @@
 // Privy wallet login. Exposes window.bocWallet for the page script in index.html.
 import { useEffect } from "react";
 import { createRoot } from "react-dom/client";
-import { PrivyProvider, usePrivy, useLogin, useConnectWallet } from "@privy-io/react-auth";
+import { PrivyProvider, usePrivy, useLogin, useConnectWallet, useModalStatus } from "@privy-io/react-auth";
 import { toSolanaWalletConnectors, useWallets, useSignTransaction } from "@privy-io/react-auth/solana";
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 
@@ -16,11 +16,14 @@ function Bridge() {
   const { connectWallet } = useConnectWallet({ onError: report });
   const { wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
+  const { isOpen } = useModalStatus();
   const wallet = authenticated ? wallets[0] : undefined;
   useEffect(() => {
     window.bocWallet = {
       kind: "privy",
       ready,
+      authenticated,
+      modalOpen: isOpen,
       address: wallet?.address || null,
       connect: () => (authenticated ? connectWallet({ walletChainType: "solana-only" }) : login()),
       disconnect: () => logout(),
@@ -31,7 +34,7 @@ function Bridge() {
       },
     };
     window.dispatchEvent(new Event("boc-wallet"));
-  }, [ready, authenticated, wallet?.address, login, logout, connectWallet, signTransaction]);
+  }, [ready, isOpen, authenticated, wallet?.address, login, logout, connectWallet, signTransaction]);
   return null;
 }
 
