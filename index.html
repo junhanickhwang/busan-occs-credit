@@ -30,7 +30,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color
 <div class="row"><label>IMO number<input id="imo" value="9999999"></label><button data-a="initialize">Create BOC token</button><button data-a="register">Register vessel</button></div>
 <div class="row"><label>Voyage number<input id="voy" value="1"></label><label>CO₂ captured (t)<input id="ton" value="120"></label><button data-a="submit">Submit report</button></div>
 <div class="row"><p>Verifier approval for the IMO and voyage above.</p><span></span><button data-a="verify">Verify and mint</button></div>
-<div class="row"><label>Amount to retire (BOC)<input id="ret" value="50"></label><span></span><button data-a="retire">Retire credits</button></div></div></div><aside><div class="card"><p>Your balance</p><span id="bal">–</span> BOC<p id="status" role="status">Connect a Solana wallet on Devnet to start. You need a little devnet SOL for fees.</p></div>
+<div class="row"><label>Amount to retire (BOC)<input id="ret" value="50"></label><span></span><button data-a="retire">Retire credits</button></div></div></div><aside><div class="card"><p>Your balance</p><span id="bal">–</span> BOC<p id="status" role="status">Connect Phantom on Devnet to start. You need a little devnet SOL for fees.</p></div>
 <h2>Your activity</h2><div class="card"><p id="empty">Connect your wallet to see your BOC transactions.</p><ol id="log"></ol></div></aside></div><h2>Capture reports</h2><div class="card scroll"><table><thead><tr><th>IMO</th><th>Voyage</th><th>Captured</th><th>Status</th></tr></thead><tbody id="rows"><tr><td colspan="4">No reports yet.</td></tr></tbody></table></div></div>
 </main><footer><div class="w">Hackathon project. Not affiliated with or endorsed by PANASIA, HMM, KTR, Korean Register or Busan City. BOC is not a certified carbon credit and cannot currently be used for regulatory compliance.<div><span id="pid"></span><span id="mintlink"></span></div></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.4/lib/index.iife.min.js"></script><script>
@@ -84,15 +84,6 @@ async function sync(){
  return S}
 async function refresh(){let v=0;if(me&&S.mint){const a=L.ata(me,new PK(S.mint));if(await c.getAccountInfo(a))v=(await c.getTokenAccountBalance(a)).value.uiAmountString}$("bal").textContent=v}
 const short=x=>x.slice(0,4)+"…"+x.slice(-4);
-const phantom={kind:"phantom",get address(){return window.solana?.publicKey?.toBase58()||null},async connect(){if(!window.solana)throw Error("Install a Solana wallet such as Phantom.");await solana.connect()},async disconnect(){await window.solana?.disconnect()},async sign(bytes){const t=w3.Transaction.from(bytes);return (await solana.signTransaction(t)).serialize()}};
-const W=()=>window.bocWallet?.ready?window.bocWallet:phantom;
-async function pick(){if(!window.bocWallet&&!document.querySelector('script[type=module]'))return phantom;for(let n=0;n<40&&!window.bocWallet?.ready;n++)await new Promise(r=>setTimeout(r,100));
- if(window.bocWallet?.ready)return window.bocWallet;if(window.solana)return phantom;throw Error("Wallet login could not load. Check that this site's domain is allowed in the Privy dashboard, or install a Solana wallet such as Phantom.")}
-addEventListener("error",e=>{const el=document.getElementById("status");if(el)el.textContent="Page error: "+(e.message||e.error)});
-addEventListener("unhandledrejection",e=>{const el=document.getElementById("status");if(el)el.textContent="Page error: "+String(e.reason?.message||e.reason)});
-addEventListener("boc-wallet-error",e=>{if(!/exited|closed|cancel/i.test(e.detail))$("status").textContent="Wallet login: "+e.detail});
-function syncWallet(){const a=W().address;if((a||null)!==(me?.toBase58()||null)){setWallet(a?new PK(a):null);if(a){$("status").textContent="Wallet connected. Make sure it is on Devnet.";refresh()}else $("bal").textContent="–"}}
-addEventListener("boc-wallet",syncWallet);
 const LABEL={init:["Created BOC token","★"],register:["Registered vessel","⚓"],report:["Submitted report","✎"],verify:["Verified and minted","✓"],retire:["Retired credits","♻"]};
 function when(t){if(!t)return "just now";const d=Math.floor(Date.now()/1000)-t;if(d<60)return "just now";if(d<3600)return Math.floor(d/60)+" min ago";if(d<86400)return Math.floor(d/3600)+" h ago";return new Date(t*1000).toLocaleDateString(undefined,{month:"short",day:"numeric"})}
 function detail(a,p){const r=S.reports[p[0]+":"+p[1]];return a==="init"?"Token "+short(p[0]||""):a==="register"?"IMO "+p[0]:a==="report"?`IMO ${p[0]} · voyage ${p[1]} · ${p[2]} t CO₂`:a==="verify"?`IMO ${p[0]} · voyage ${p[1]}`+(r?` · +${r.t} BOC`:""):a==="retire"?`${p[0]} BOC burned`:""}
@@ -103,16 +94,10 @@ function renderLog(){const log=$("log");log.textContent="";const mine=me?(S.entr
   i.textContent=ic;b.textContent=t;sm.textContent=detail(m[1],p)+" · "+when(e.time);sm.title=e.sig;a.href=ex("tx",e.sig);a.target="_blank";a.rel="noopener";a.textContent="Explorer ↗";a.title="View "+short(e.sig)+" on Solana Explorer";
   d.append(b,sm);li.append(i,d,a);log.append(li)}}
 function setWallet(pk){me=pk;$("connect").textContent=pk?short(pk.toBase58()):"Connect wallet";$("connect").classList.toggle("on",!!pk);$("disconnect").hidden=!pk||location.hash!=="#console";renderLog()}
-$("connect").onclick=async()=>{if(me)return;location.hash!=="#console"&&(location.hash="#console");$("status").textContent="Opening wallet login…";try{const w=await pick();console.info("[BOC] connect via",w.kind,"privy ready:",window.bocWallet?.ready);try{await w.connect()}catch(e){if(w===phantom)throw e;console.warn("[BOC] Privy connect failed",e)}
-if(w!==phantom){for(let n=0;n<15&&!window.bocWallet.modalOpen&&!window.bocWallet.address;n++)await new Promise(r=>setTimeout(r,100));
- if(window.bocWallet.address){syncWallet();return}
- if(!window.bocWallet.modalOpen){console.warn("[BOC] Privy modal did not open",{...window.bocWallet});if(window.solana){$("status").textContent="Privy did not open, connecting your installed wallet instead…";await phantom.connect();syncWallet();return}
-  throw Error("Privy's login window did not open (signed in: "+!!window.bocWallet.authenticated+"). Install a Solana wallet such as Phantom, or send me the browser console output.")}
- $("status").textContent="Finish signing in in the Privy window.";return}
-syncWallet()}catch(e){$("status").textContent="Could not connect: "+friendly(e)}};
-$("disconnect").onclick=async()=>{try{await W().disconnect()}catch{}setWallet(null);$("bal").textContent="–";$("status").textContent="Wallet disconnected."};
-window.solana?.on?.("disconnect",()=>{if(W().kind==="phantom"&&me){setWallet(null);$("bal").textContent="–"}});
-window.solana?.on?.("accountChanged",pk=>{if(W().kind==="phantom"&&me){setWallet(pk||null);if(pk)refresh();else $("bal").textContent="–"}});
+$("connect").onclick=async()=>{if(me)return;try{if(!window.solana)throw Error("Install the Phantom extension.");setWallet((await solana.connect()).publicKey);$("status").textContent="Wallet connected. Make sure Phantom is on Devnet.";await refresh()}catch(e){$("status").textContent="Could not connect: "+friendly(e)}};
+$("disconnect").onclick=async()=>{try{await window.solana?.disconnect()}catch{}setWallet(null);$("bal").textContent="–";$("status").textContent="Wallet disconnected."};
+window.solana?.on?.("disconnect",()=>{if(me){setWallet(null);$("bal").textContent="–"}});
+window.solana?.on?.("accountChanged",pk=>{if(me){setWallet(pk||null);if(pk)refresh();else $("bal").textContent="–"}});
 const num=i=>{const v=$(i).value.trim();if(!/^[1-9]\d{0,11}$/.test(v))throw Error("Enter a whole number of 1 or more.");return Number(v)};
 document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{if(busy)return;busy=1;b.disabled=true;try{
 if(!me)throw Error("Connect your wallet first.");const a=b.dataset.a,my=me.toBase58();let ixs,extra;
@@ -124,7 +109,7 @@ else{if(!m)throw Error("Create the BOC token first.");
  if(a==="verify"){const i=num("imo"),v=num("voy"),r=S.reports[i+":"+v];if(my!==S.auth)throw Error("Only the verifier (the wallet that created the BOC token) can verify.");if(!r)throw Error("No report for that IMO and voyage.");if(r.ok)throw Error("That report is already verified.");ixs=L.verify(me,new PK(S.vessels[i]),i,v,r.t,m)}
  if(a==="retire"){const n=num("ret"),ac=L.ata(me,m),bal=await c.getAccountInfo(ac)?(await c.getTokenAccountBalance(ac)).value.uiAmount:0;if(n>bal)throw Error(`You only hold ${bal} BOC.`);ixs=L.retire(me,m,n)}}
 const t=new w3.Transaction().add(...ixs);t.feePayer=me;const h=await c.getLatestBlockhash();t.recentBlockhash=h.blockhash;if(extra)t.partialSign(extra);
-$("status").textContent="Approve the transaction in your wallet.";const signed=await W().sign(t.serialize({requireAllSignatures:false,verifySignatures:false})),sig=await c.sendRawTransaction(signed);
+$("status").textContent="Approve the transaction in your wallet.";const s=await solana.signTransaction(t),sig=await c.sendRawTransaction(s.serialize());
 $("status").textContent="Sent. Waiting for confirmation…";const r=await c.confirmTransaction({signature:sig,...h});if(r.value.err)throw Error("Transaction failed");
 if(seen.has(sig)){$("status").textContent="Already confirmed. Nothing new happened.";busy=0;b.disabled=false;return}seen.add(sig);
 $("status").innerHTML=`Confirmed. <a href="${ex("tx",sig)}" target="_blank" rel="noopener">View on Solana Explorer</a>`;await load();await refresh()
@@ -136,4 +121,4 @@ async function load(){try{await sync();const rs=Object.values(S.reports);
 }catch(e){$("rows").innerHTML='<tr><td colspan="4">Could not read devnet. Reload to try again.</td></tr>'}}
 function route(){const h=location.hash.slice(1),p=["about","console"].includes(h)?h:"home";document.querySelectorAll("[data-page]").forEach(e=>e.hidden=e.dataset.page!==p);document.querySelectorAll("nav a").forEach(a=>a.hash==="#"+p?a.setAttribute("aria-current","page"):a.removeAttribute("aria-current"));$("connect").hidden=p!=="console";$("disconnect").hidden=p!=="console"||!me;scrollTo(0,0)}
 addEventListener("hashchange",route);route();load();
-</script><script type="module" src="/src/privy.jsx"></script></body></html>
+</script></body></html>

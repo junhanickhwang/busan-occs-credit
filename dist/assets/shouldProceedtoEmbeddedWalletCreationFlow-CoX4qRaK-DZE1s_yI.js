@@ -1,0 +1,1 @@
+import{O as e,x as t}from"./index-Dds9DavK-UgfWl9Ju.js";var n=(n,r)=>e(n,r.ethereum.createOnLogin)||t(n,r.solana.createOnLogin);export{n as t};
