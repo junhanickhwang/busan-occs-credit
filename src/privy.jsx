@@ -74,7 +74,7 @@ export function mount() {
     const t0 = Date.now();
     (function wait() {
       if (window.bocWallet?.ready) return resolve(window.bocWallet);
-      if (Date.now() - t0 > 10000) return reject(Error("Privy did not finish loading. Check the allowed domains in the Privy dashboard."));
+      if (Date.now() - t0 > 6000) return reject(Error("Privy did not finish loading. Check the allowed domains in the Privy dashboard."));
       setTimeout(wait, 100);
     })();
   });

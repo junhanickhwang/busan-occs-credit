@@ -14,7 +14,7 @@ main{min-height:75vh;padding-bottom:72px}h1{font-size:clamp(34px,5vw,56px);line-
 .layout{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;margin-bottom:40px}.layout aside h2{margin-top:24px}
 .row{display:grid;grid-template-columns:1fr 1fr 180px;gap:12px;align-items:end;padding:16px 0;border-bottom:1px solid var(--line)}.row:last-child{border:0}.row p{margin:0}
 label{font-size:13px;color:var(--mute)}input{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit}
-#bal{font-size:40px}#status{color:var(--g);margin:8px 0 0}ol{list-style:none;padding:0;margin:0}#whoami{margin-top:16px;font-size:13px;overflow-wrap:anywhere}#log li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}#log li:first-child{padding-top:0}#log li:last-child{border:0;padding-bottom:0}#log i{width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--g);display:grid;place-items:center;font-style:normal;font-size:13px}#log b{display:block;font-weight:500;font-size:14px}#log small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#log a{font-size:12px;color:var(--g);text-decoration:none;white-space:nowrap}#log a:hover{text-decoration:underline}.ghost{background:none;color:var(--mute);border:1px solid var(--line)}.ghost:hover{color:var(--ink)}#disconnect{padding:9px 16px}.g{color:var(--g)}
+#bal{font-size:40px}#status{color:var(--g);margin:8px 0 0}ol{list-style:none;padding:0;margin:0}#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);max-width:min(560px,calc(100vw - 32px));background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:14px;z-index:10;box-shadow:0 8px 24px rgba(0,0,0,.15)}#whoami{margin-top:16px;font-size:13px;overflow-wrap:anywhere}#log li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}#log li:first-child{padding-top:0}#log li:last-child{border:0;padding-bottom:0}#log i{width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--g);display:grid;place-items:center;font-style:normal;font-size:13px}#log b{display:block;font-weight:500;font-size:14px}#log small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#log a{font-size:12px;color:var(--g);text-decoration:none;white-space:nowrap}#log a:hover{text-decoration:underline}.ghost{background:none;color:var(--mute);border:1px solid var(--line)}.ghost:hover{color:var(--ink)}#disconnect{padding:9px 16px}.g{color:var(--g)}
 .scroll{overflow-x:auto;padding:0}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:13px 18px;border-bottom:1px solid var(--line)}th{color:var(--mute);font-weight:400}tr:last-child td{border:0}
 footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color:var(--mute);overflow-wrap:anywhere}[hidden]{display:none!important}
 @media(max-width:800px){th,td{padding:10px 8px;font-size:14px}.top,.row2,.layout,.three,.band,.steps,.row{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr}}
@@ -35,7 +35,7 @@ footer{border-top:1px solid var(--line);padding:24px 0 40px;font-size:13px;color
 <div data-page="history" hidden><div class="top"><h1>Your history</h1><p>Every BOC transaction your wallet has signed on Solana devnet, newest first.</p></div>
 <div class="stats"><div class="card"><b id="h1">–</b><span>BOC balance</span></div><div class="card"><b id="h2">–</b><span>Vessels registered</span></div><div class="card"><b id="h3">–</b><span>Reports submitted</span></div><div class="card"><b id="h4">–</b><span>BOC retired</span></div></div>
 <div class="card"><p id="empty">Connect your wallet to see your BOC transactions.</p><ol id="log"></ol></div><p id="whoami"></p></div>
-</main><footer><div class="w">Hackathon project. Not affiliated with or endorsed by PANASIA, HMM, KTR, Korean Register or Busan City. BOC is not a certified carbon credit and cannot currently be used for regulatory compliance.<div><span id="pid"></span><span id="mintlink"></span></div></div></footer>
+</main><div id="toast" role="status" hidden></div><footer><div class="w">Hackathon project. Not affiliated with or endorsed by PANASIA, HMM, KTR, Korean Register or Busan City. BOC is not a certified carbon credit and cannot currently be used for regulatory compliance.<div><span id="pid"></span><span id="mintlink"></span></div></div></footer>
 <script src="https://cdn.jsdelivr.net/npm/@solana/web3.js@1.98.4/lib/index.iife.min.js"></script><script>
 function makeLite(w3){
 const {PublicKey:PK,TransactionInstruction:Ix,SystemProgram:Sys}=w3;
@@ -65,6 +65,9 @@ return {REG,ata,
 }
 if(typeof module<"u")module.exports=makeLite;
 </script><script>
+const privyLog=[];for(const k of ["warn","error"]){const o=console[k].bind(console);console[k]=(...a)=>{try{const t=a.map(x=>x?.message||String(x)).join(" ");if(/privy|app config|origin|domain/i.test(t))privyLog.push(t.slice(0,200))}catch{}o(...a)}}
+let toastT;function say(m){$("status").textContent=m;toast(m)}function sayHtml(h){$("status").innerHTML=h;toast($("status").textContent)}
+function toast(m){const t=$("toast");if(!t)return;t.textContent=m;t.hidden=false;clearTimeout(toastT);if(!/…$/.test(m))toastT=setTimeout(()=>t.hidden=true,7000)}
 const $=i=>document.getElementById(i),w3=solanaWeb3,L=makeLite(w3),c=new w3.Connection(w3.clusterApiUrl("devnet"),"confirmed"),PK=w3.PublicKey;
 const ex=(kind,id)=>`https://explorer.solana.com/${kind}/${id}?cluster=devnet`;
 let me,busy,S={mint:null,auth:null,vessels:{},reports:{},issued:0};const seen=new Set(),cache=new Map();
@@ -90,15 +93,15 @@ const short=x=>x.slice(0,4)+"…"+x.slice(-4);
 const phantom={kind:"phantom",get address(){return window.solana?.publicKey?.toBase58()||null},async connect(){if(!window.solana)throw Error("Install a Solana wallet such as Phantom.");await solana.connect()},async disconnect(){await window.solana?.disconnect()},async sign(bytes){const t=w3.Transaction.from(bytes);return (await solana.signTransaction(t)).serialize()}};
 const W=()=>window.bocWallet?.ready?window.bocWallet:phantom;
 async function pick(){for(let n=0;n<30&&!window.bocPrivy;n++)await new Promise(r=>setTimeout(r,100));
- if(window.bocPrivy){try{return await window.bocPrivy.mount()}catch(e){console.warn("[BOC] Privy failed to load",e);if(!window.solana)throw e;$("status").textContent="Privy could not load ("+friendly(e)+"). Using your installed wallet."}}
+ if(window.bocPrivy){try{return await window.bocPrivy.mount()}catch(e){const why=privyLog.at(-1)||friendly(e);console.warn("[BOC] Privy failed to load",why);if(!window.solana)throw Error("Privy could not load: "+why);toast("Privy could not load ("+why+"). Using your installed wallet instead.")}}
  if(window.solana)return phantom;throw Error("Wallet login could not load. Install a Solana wallet such as Phantom.")}
 // If Privy says its window is open but nothing is visible, remove Privy so the page is never left locked.
 async function watchModal(){for(let n=0;n<20;n++){await new Promise(r=>setTimeout(r,100));const w=window.bocWallet;if(!w||w.address)return;if(w.modalOpen){const el=document.getElementById("privy-modal-content"),r=el&&el.getBoundingClientRect();if(r&&r.width>0&&r.height>0)return}}
- const w=window.bocWallet;if(w&&!w.address&&w.modalOpen){console.warn("[BOC] Privy window open but not visible, removing it");await window.bocPrivy?.unmount();$("status").textContent="Privy's login window could not be shown, so I closed it. Try again, or send the browser console output."}}
-addEventListener("error",e=>{const el=document.getElementById("status");if(el)el.textContent="Page error: "+(e.message||e.error)});
-addEventListener("unhandledrejection",e=>{const el=document.getElementById("status");if(el)el.textContent="Page error: "+String(e.reason?.message||e.reason)});
-addEventListener("boc-wallet-error",e=>{if(!/exited|closed|cancel/i.test(e.detail))$("status").textContent="Wallet login: "+e.detail});
-function syncWallet(){const a=W().address;if((a||null)!==(me?.toBase58()||null)){setWallet(a?new PK(a):null);if(a){$("status").textContent="Wallet connected. Make sure it is on Devnet.";refresh()}else ($("bal").textContent="–",$("hbal").textContent="")}}
+ const w=window.bocWallet;if(w&&!w.address&&w.modalOpen){console.warn("[BOC] Privy window open but not visible, removing it");await window.bocPrivy?.unmount();say("Privy's login window could not be shown, so I closed it. Try again, or send the browser console output.")}}
+addEventListener("error",e=>{say("Page error: "+(e.message||e.error))});
+addEventListener("unhandledrejection",e=>{say("Page error: "+String(e.reason?.message||e.reason))});
+addEventListener("boc-wallet-error",e=>{if(!/exited|closed|cancel/i.test(e.detail))say("Wallet login: "+e.detail)});
+function syncWallet(){const a=W().address;if((a||null)!==(me?.toBase58()||null)){setWallet(a?new PK(a):null);if(a){say("Wallet connected. Make sure it is on Devnet.");refresh()}else ($("bal").textContent="–",$("hbal").textContent="")}}
 addEventListener("boc-wallet",syncWallet);
 const LABEL={init:["Created BOC token","★"],register:["Registered vessel","⚓"],report:["Submitted report","✎"],verify:["Verified and minted","✓"],retire:["Retired credits","♻"]};
 function when(t){if(!t)return "just now";const d=Math.floor(Date.now()/1000)-t;if(d<60)return "just now";if(d<3600)return Math.floor(d/60)+" min ago";if(d<86400)return Math.floor(d/3600)+" h ago";return new Date(t*1000).toLocaleDateString(undefined,{month:"short",day:"numeric"})}
@@ -115,14 +118,15 @@ function renderLog(){const my=me?.toBase58();$("navhist").hidden=!me;$("histlink
   i.textContent=ic;b.textContent=t;sm.textContent=detail(m[1],p)+" · "+when(e.time);sm.title=e.sig;a.href=ex("tx",e.sig);a.target="_blank";a.rel="noopener";a.textContent="Explorer ↗";a.title="View "+short(e.sig)+" on Solana Explorer";
   d.append(b,sm);li.append(i,d,a);log.append(li)}}
 function setWallet(pk){me=pk;$("connect").textContent=pk?short(pk.toBase58()):"Connect wallet";$("connect").classList.toggle("on",!!pk);$("disconnect").hidden=!pk;$("hbal").hidden=!pk;renderLog()}
-$("connect").onclick=async()=>{if(me)return;$("status").textContent="Opening wallet login…";try{const w=await pick();console.info("[BOC] connect via",w.kind);await w.connect();if(w===phantom){syncWallet();return}$("status").textContent="Finish signing in in the Privy window.";watchModal()}catch(e){$("status").textContent="Could not connect: "+friendly(e)}};
-$("disconnect").onclick=async()=>{try{await W().disconnect()}catch{}setWallet(null);($("bal").textContent="–",$("hbal").textContent="");$("status").textContent="Wallet disconnected."};
+$("connect").onclick=async()=>{if(me)return;$("connect").textContent="Connecting…";$("connect").disabled=true;try{await doConnect()}finally{$("connect").disabled=false;if(!me)$("connect").textContent="Connect wallet"}};
+async function doConnect(){say("Opening wallet login…");try{const w=await pick();console.info("[BOC] connect via",w.kind);await w.connect();if(w===phantom){syncWallet();return}say("Finish signing in in the Privy window.");watchModal()}catch(e){say("Could not connect: "+friendly(e))}};
+$("disconnect").onclick=async()=>{try{await W().disconnect()}catch{}setWallet(null);($("bal").textContent="–",$("hbal").textContent="");say("Wallet disconnected.")};
 window.solana?.on?.("disconnect",()=>{if(W().kind==="phantom"&&me){setWallet(null);($("bal").textContent="–",$("hbal").textContent="")}});
 window.solana?.on?.("accountChanged",pk=>{if(W().kind==="phantom"&&me){setWallet(pk||null);if(pk)refresh();else ($("bal").textContent="–",$("hbal").textContent="")}});
 const num=i=>{const v=$(i).value.trim();if(!/^[1-9]\d{0,11}$/.test(v))throw Error("Enter a whole number of 1 or more.");return Number(v)};
 document.querySelectorAll("[data-a]").forEach(b=>b.onclick=async()=>{if(busy)return;busy=1;b.disabled=true;try{
 if(!me)throw Error("Connect your wallet first.");const a=b.dataset.a,my=me.toBase58();let ixs,extra;
-$("status").textContent="Checking devnet…";await sync();const m=S.mint&&new PK(S.mint);
+say("Checking devnet…");await sync();const m=S.mint&&new PK(S.mint);
 if(a==="initialize"){if(m)throw Error("The BOC token already exists.");extra=w3.Keypair.generate();ixs=L.initialize(me,extra.publicKey,await c.getMinimumBalanceForRentExemption(82))}
 else{if(!m)throw Error("Create the BOC token first.");
  if(a==="register"){const i=num("imo");if(S.vessels[i])throw Error("That vessel is already registered. Use a different IMO number.");ixs=L.register(me,i)}
@@ -130,11 +134,11 @@ else{if(!m)throw Error("Create the BOC token first.");
  if(a==="verify"){const i=num("imo"),v=num("voy"),r=S.reports[i+":"+v];if(my!==S.auth)throw Error("Only the verifier (the wallet that created the BOC token) can verify.");if(!r)throw Error("No report for that IMO and voyage.");if(r.ok)throw Error("That report is already verified.");ixs=L.verify(me,new PK(S.vessels[i]),i,v,r.t,m)}
  if(a==="retire"){const n=num("ret"),ac=L.ata(me,m),bal=await c.getAccountInfo(ac)?(await c.getTokenAccountBalance(ac)).value.uiAmount:0;if(n>bal)throw Error(`You only hold ${bal} BOC.`);ixs=L.retire(me,m,n)}}
 const t=new w3.Transaction().add(...ixs);t.feePayer=me;const h=await c.getLatestBlockhash();t.recentBlockhash=h.blockhash;if(extra)t.partialSign(extra);
-$("status").textContent="Approve the transaction in your wallet.";const signed=await W().sign(t.serialize({requireAllSignatures:false,verifySignatures:false})),sig=await c.sendRawTransaction(signed);
-$("status").textContent="Sent. Waiting for confirmation…";const r=await c.confirmTransaction({signature:sig,...h});if(r.value.err)throw Error("Transaction failed");
-if(seen.has(sig)){$("status").textContent="Already confirmed. Nothing new happened.";busy=0;b.disabled=false;return}seen.add(sig);
-$("status").innerHTML=`Confirmed. <a href="${ex("tx",sig)}" target="_blank" rel="noopener">View on Solana Explorer</a>`;await load();await refresh()
-}catch(e){let m=friendly(e);if(e&&typeof e.getLogs==="function")try{const lg=await e.getLogs(c);if(lg&&lg.length)console.warn(lg)}catch{}$("status").textContent="Failed: "+m}busy=0;b.disabled=false});
+say("Approve the transaction in your wallet.");const signed=await W().sign(t.serialize({requireAllSignatures:false,verifySignatures:false})),sig=await c.sendRawTransaction(signed);
+say("Sent. Waiting for confirmation…");const r=await c.confirmTransaction({signature:sig,...h});if(r.value.err)throw Error("Transaction failed");
+if(seen.has(sig)){say("Already confirmed. Nothing new happened.");busy=0;b.disabled=false;return}seen.add(sig);
+sayHtml(`Confirmed. <a href="${ex("tx",sig)}" target="_blank" rel="noopener">View on Solana Explorer</a>`);await load();await refresh()
+}catch(e){let m=friendly(e);if(e&&typeof e.getLogs==="function")try{const lg=await e.getLogs(c);if(lg&&lg.length)console.warn(lg)}catch{}say("Failed: "+m)}busy=0;b.disabled=false});
 async function load(){try{await sync();const rs=Object.values(S.reports);
  if(rs.length)$("rows").innerHTML=rs.map(r=>`<tr><td>${r.imo}</td><td>${r.voy}</td><td>${r.t} t</td><td class="${r.ok?"g":""}">${r.ok?"Issued":"Pending"}</td></tr>`).join("");
  const supply=S.mint?(await c.getTokenSupply(new PK(S.mint))).value.uiAmount:0,pending=rs.filter(r=>!r.ok).reduce((a,r)=>a+r.t,0);
