@@ -104,7 +104,7 @@ async function watchModal(){for(let n=0;n<30;n++){await new Promise(r=>setTimeou
  const w=window.bocWallet;if(w&&!w.address&&w.modalOpen){console.warn("[BOC] Privy window open but not visible, removing it");await window.bocPrivy?.unmount();say("Privy's login window could not be shown, so I closed it. Try again, or send the browser console output.")}}
 addEventListener("error",e=>{say("Page error: "+(e.message||e.error))});
 addEventListener("unhandledrejection",e=>{say("Page error: "+String(e.reason?.message||e.reason))});
-addEventListener("boc-wallet-error",e=>{if(!/exited|closed|cancel/i.test(e.detail))say("Wallet login: "+e.detail)});
+addEventListener("boc-wallet-error",e=>{if(!/exited|closed|cancel/i.test(e.detail))say(/generic_connect_wallet_error/.test(e.detail)?"Wallet connection was closed or failed. Try again.":"Wallet login: "+e.detail)});
 function syncWallet(){const a=W().address;if((a||null)!==(me?.toBase58()||null)){setWallet(a?new PK(a):null);if(a){say("Wallet connected. Make sure it is on Devnet.");refresh()}else ($("bal").textContent="–",$("hbal").textContent="")}}
 addEventListener("boc-wallet",syncWallet);
 const LABEL={init:["Created BOC token","★"],register:["Registered vessel","⚓"],report:["Submitted report","✎"],verify:["Verified and minted","✓"],retire:["Retired credits","♻"]};

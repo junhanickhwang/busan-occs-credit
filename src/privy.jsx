@@ -17,7 +17,8 @@ function Bridge() {
   const { wallets } = useWallets();
   const { signTransaction } = useSignTransaction();
   const { isOpen } = useModalStatus();
-  const wallet = authenticated ? wallets[0] : undefined;
+  // Connect-only: no Privy sign-in step, so dashboard login-method settings cannot block it.
+  const wallet = wallets[0];
   useEffect(() => {
     window.bocWallet = {
       kind: "privy",
@@ -25,8 +26,11 @@ function Bridge() {
       authenticated,
       modalOpen: isOpen,
       address: wallet?.address || null,
-      connect: () => (authenticated ? connectWallet({ walletChainType: "solana-only" }) : login()),
-      disconnect: () => logout(),
+      connect: () => connectWallet({ walletChainType: "solana-only" }),
+      disconnect: async () => {
+        await wallet?.disconnect?.();
+        if (authenticated) await logout();
+      },
       sign: async (bytes) => {
         if (!wallet) throw Error("Connect your wallet first.");
         const { signedTransaction } = await signTransaction({ transaction: bytes, wallet, chain: CHAIN });
@@ -51,7 +55,7 @@ export function mount() {
       <PrivyProvider
         appId={APP_ID}
         config={{
-          loginMethods: ["wallet", "email"],
+          loginMethods: ["wallet"],
           appearance: { walletChainType: "solana-only", theme: "light", accentColor: "#0b6b5c" },
           externalWallets: { solana: { connectors: toSolanaWalletConnectors(), chain: CHAIN } },
           embeddedWallets: { solana: { createOnLogin: "users-without-wallets" } },
