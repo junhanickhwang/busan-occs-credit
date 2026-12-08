@@ -19,3 +19,5 @@ Every action also sends a 0-lamport transfer to the shared record address
 ## Deploy
 
 Vercel deploys every push to `main` automatically (no build step).
+
+Privy wallet login is in progress on the `privy-wip2` branch (Vercel preview) and is not live yet.
