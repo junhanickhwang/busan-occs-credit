@@ -19,3 +19,9 @@ Every action also sends a 0-lamport transfer to the shared record address
 ## Deploy
 
 Vercel deploys every push to `main` automatically (no build step).
+
+## Wallet login (Privy)
+
+`src/privy.jsx` adds Privy login (Solana wallets and email with an embedded wallet) and exposes it to the page as `window.bocWallet`. Set the Privy App ID in `src/privy.jsx` or as `VITE_PRIVY_APP_ID` in Vercel. Without one, the page falls back to Phantom.
+
+Local dev: `npm install && npm run dev`.
