@@ -6,7 +6,7 @@ import { toSolanaWalletConnectors, useWallets, useSignTransaction } from "@privy
 import { createSolanaRpc, createSolanaRpcSubscriptions } from "@solana/kit";
 
 // Privy App IDs are public. Set it here or as VITE_PRIVY_APP_ID in Vercel.
-const APP_ID = import.meta.env.VITE_PRIVY_APP_ID || "";
+const APP_ID = import.meta.env.VITE_PRIVY_APP_ID || "cmxe9bkfq00mx0gi9su3ejt9r";
 const CHAIN = "solana:devnet";
 
 function Bridge() {
